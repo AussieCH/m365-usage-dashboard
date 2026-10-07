@@ -1,0 +1,7 @@
+.git
+.github
+data
+docs
+setup
+settings.json
+*.pdf

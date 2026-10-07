@@ -76,6 +76,8 @@ const I18N = {
     color_page: 'Seitenhintergrund',
     color_surface: 'Karten und Dialoge',
     secretSetPlaceholder: '••••••••  (gespeichert — leer lassen zum Beibehalten)',
+    fromEnvTitle: 'Vorgegeben per Umgebungsvariable (Docker), hier nicht änderbar',
+    secretEnvPlaceholder: '••••••••  (per Umgebungsvariable vorgegeben)',
     btnTest: 'Verbindung testen', btnClose: 'Schliessen', btnSave: 'Speichern',
     msgTesting: 'Teste Verbindung …',
     msgSaveFailed: 'Speichern fehlgeschlagen',
@@ -168,6 +170,8 @@ const I18N = {
     color_page: 'Page background',
     color_surface: 'Cards and dialogs',
     secretSetPlaceholder: '••••••••  (saved — leave empty to keep)',
+    fromEnvTitle: 'Set by environment variable (Docker), cannot be changed here',
+    secretEnvPlaceholder: '••••••••  (set by environment variable)',
     btnTest: 'Test connection', btnClose: 'Close', btnSave: 'Save',
     msgTesting: 'Testing connection …',
     msgSaveFailed: 'Saving failed',
@@ -735,6 +739,13 @@ async function openSettings() {
   $('#inClient').value = s.clientId || '';
   $('#inSecret').value = '';
   $('#inSecret').placeholder = s.secretSet ? t('secretSetPlaceholder') : '';
+  // Per Umgebungsvariable vorgegebene Werte sperren
+  const env = s.fromEnv || {};
+  for (const [id, key] of [['#inTenant', 'tenantId'], ['#inClient', 'clientId'], ['#inSecret', 'clientSecret']]) {
+    $(id).disabled = !!env[key];
+    $(id).title = env[key] ? t('fromEnvTitle') : '';
+  }
+  if (env.clientSecret) $('#inSecret').placeholder = t('secretEnvPlaceholder');
   $('#inDemo').checked = !!s.demoMode;
   $('#inLang').value = s.language === 'en' ? 'en' : 'de';
   appearance = normalizeAppearance(s.theme, s.colors);

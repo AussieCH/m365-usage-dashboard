@@ -2,7 +2,12 @@
 # Backend: unter Windows PSSQLite (bündelt System.Data.SQLite);
 # auf macOS/Linux (Entwicklung) das systemeigene sqlite3-CLI mit JSON-Ausgabe.
 
-$script:DbPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'data/usage.db'
+$script:DbPath = if ($env:DASHBOARD_DATA_DIR) {
+    Join-Path $env:DASHBOARD_DATA_DIR 'usage.db'
+}
+else {
+    Join-Path (Split-Path $PSScriptRoot -Parent) 'data/usage.db'
+}
 $script:UseCli = -not $IsWindows
 if (-not $script:UseCli) { Import-Module PSSQLite }
 

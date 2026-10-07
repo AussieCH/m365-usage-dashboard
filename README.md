@@ -119,6 +119,23 @@ Hinweis: Wird der Task unter einem anderen Konto ausgeführt als dem, mit dem da
 Secret gespeichert wurde, muss das Secret einmal unter diesem Konto neu gespeichert
 werden (DPAPI ist benutzergebunden).
 
+### Docker (z. B. Synology NAS)
+
+Fertiges Image für amd64 und arm64: `ghcr.io/aussiech/m365-usage-dashboard`.
+[`docker-compose.yml`](docker-compose.yml) anpassen (Passwort, Schlüssel, PUID/PGID)
+und starten, auf der Synology über Container Manager > Projekt > Erstellen:
+
+```
+docker compose up -d
+```
+
+Im Container lauscht der Server im Netzwerk und verlangt deshalb immer ein Login
+(`DASHBOARD_PASSWORD`). Das Client-Secret wird mit `DASHBOARD_SECRET_KEY`
+per AES-GCM verschlüsselt abgelegt. Tenant-ID, Client-ID und Secret lassen sich
+auch per `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` vorgeben.
+Daten liegen im Volume `/data`. Für den Zugriff über das Internet HTTPS
+davorschalten (Synology Reverse-Proxy). Details in Kapitel 6 der PDF-Anleitung.
+
 ## Datenhaltung
 
 - `data/usage.db` — SQLite; Tabelle `snapshots` mit einem Datensatz pro Benutzer
@@ -266,6 +283,17 @@ first look without any tenant access.
 
 To run permanently on Windows, register a scheduled task at system startup
 (see the German section above for a ready-made `Register-ScheduledTask` call).
+
+### Docker (e.g. Synology NAS)
+
+Prebuilt image for amd64 and arm64: `ghcr.io/aussiech/m365-usage-dashboard`.
+Adjust [`docker-compose.yml`](docker-compose.yml) (password, key, PUID/PGID)
+and run `docker compose up -d` (Synology: Container Manager > Project > Create).
+In the container the server listens on the network and therefore always requires
+a login (`DASHBOARD_PASSWORD`). The client secret is stored AES-GCM encrypted with
+`DASHBOARD_SECRET_KEY`. Tenant ID, client ID and secret can also be set via
+`M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`. Data lives in the `/data`
+volume. Put HTTPS in front (e.g. Synology reverse proxy) before exposing it to the internet.
 
 ## Data storage
 

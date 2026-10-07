@@ -1,0 +1,31 @@
+# M365 Speicher-Dashboard auf einer Synology (Container Manager > Projekt > Erstellen)
+# oder überall, wo Docker Compose läuft.
+#
+# Vor dem Start anpassen:
+#   DASHBOARD_PASSWORD    Passwort für die Anmeldung am Dashboard
+#   DASHBOARD_SECRET_KEY  beliebiger langer Zufallstext, verschlüsselt das Client-Secret.
+#                         Nicht mehr ändern, sonst muss das Secret neu eingetragen werden.
+#   PUID / PGID           Besitzer des Datenordners (Synology per SSH: id <benutzer>)
+#
+# Tenant-ID, Client-ID und Secret trägt man danach in der Oberfläche ein.
+# Alternativ hier per M365_TENANT_ID, M365_CLIENT_ID, M365_CLIENT_SECRET vorgeben.
+
+services:
+  dashboard:
+    image: ghcr.io/aussiech/m365-usage-dashboard:latest
+    container_name: m365-usage-dashboard
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      TZ: Europe/Zurich
+      PUID: "1026"
+      PGID: "100"
+      DASHBOARD_USER: admin
+      DASHBOARD_PASSWORD: "bitte-aendern"
+      DASHBOARD_SECRET_KEY: "bitte-durch-langen-zufallstext-ersetzen"
+      # M365_TENANT_ID: ""
+      # M365_CLIENT_ID: ""
+      # M365_CLIENT_SECRET: ""

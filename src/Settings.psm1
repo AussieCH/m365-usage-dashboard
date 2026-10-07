@@ -1,8 +1,19 @@
 # Settings.psm1 — Laden/Speichern der App-Einstellungen inkl. Client-Secret-Schutz.
-# Unter Windows wird das Secret per DPAPI (benutzergebunden) verschlüsselt,
-# auf anderen Plattformen (nur Entwicklung) Base64-kodiert abgelegt.
+# Unter Windows wird das Secret per DPAPI (benutzergebunden) verschlüsselt.
+# Auf anderen Plattformen mit AES-GCM, wenn DASHBOARD_SECRET_KEY gesetzt ist
+# (Docker), sonst nur Base64-kodiert (Entwicklung).
+#
+# Umgebungsvariablen (alle optional, vor allem für Docker):
+#   DASHBOARD_DATA_DIR    Ordner für settings.json und usage.db (sonst ./data bzw. ./settings.json)
+#   DASHBOARD_SECRET_KEY  Schlüssel für die AES-Verschlüsselung des Client-Secrets
+#   M365_TENANT_ID, M365_CLIENT_ID, M365_CLIENT_SECRET  übersteuern die gespeicherten Werte
 
-$script:SettingsPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'settings.json'
+$script:SettingsPath = if ($env:DASHBOARD_DATA_DIR) {
+    Join-Path $env:DASHBOARD_DATA_DIR 'settings.json'
+}
+else {
+    Join-Path (Split-Path $PSScriptRoot -Parent) 'settings.json'
+}
 
 # Server-seitige Meldungen in der eingestellten Sprache
 $script:Texts = @{
@@ -48,6 +59,8 @@ function Get-AppSettings {
             if ($defaults.Contains($p.Name)) { $defaults[$p.Name] = $p.Value }
         }
     }
+    if ($env:M365_TENANT_ID) { $defaults.tenantId = $env:M365_TENANT_ID }
+    if ($env:M365_CLIENT_ID) { $defaults.clientId = $env:M365_CLIENT_ID }
     if ($defaults.theme -notin 'dark', 'light') { $defaults.theme = 'dark' }
     $defaults.colors = ConvertTo-ThemeColors -InputObject $defaults.colors
     [pscustomobject]$defaults
@@ -72,8 +85,19 @@ function ConvertTo-ThemeColors {
     $out
 }
 
+function Get-EnvOverrides {
+    <# Welche Werte aus Umgebungsvariablen kommen (die Oberfläche sperrt diese Felder). #>
+    [pscustomobject]@{
+        tenantId     = [bool]$env:M365_TENANT_ID
+        clientId     = [bool]$env:M365_CLIENT_ID
+        clientSecret = [bool]$env:M365_CLIENT_SECRET
+    }
+}
+
 function Save-AppSettings {
     param([Parameter(Mandatory)][pscustomobject]$Settings)
+    $dir = Split-Path $script:SettingsPath -Parent
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
     $Settings | ConvertTo-Json -Depth 5 | Set-Content $script:SettingsPath -Encoding utf8
     if ($IsWindows) {
         # Datei nur für den ausführenden Benutzer lesbar machen
@@ -90,18 +114,50 @@ function Protect-ClientSecret {
         $sec = ConvertTo-SecureString $PlainSecret -AsPlainText -Force
         return @{ value = ($sec | ConvertFrom-SecureString); protection = 'dpapi' }
     }
+    $plainBytes = [Text.Encoding]::UTF8.GetBytes($PlainSecret)
+    if ($env:DASHBOARD_SECRET_KEY) {
+        # Docker: AES-GCM, gespeichert als Base64(Nonce | Tag | Chiffrat)
+        $nonce = [byte[]]::new(12)
+        [Security.Cryptography.RandomNumberGenerator]::Fill($nonce)
+        $tag = [byte[]]::new(16)
+        $cipher = [byte[]]::new($plainBytes.Length)
+        $aes = [Security.Cryptography.AesGcm]::new((Get-SecretKeyBytes), 16)
+        try { $aes.Encrypt($nonce, $plainBytes, $cipher, $tag) } finally { $aes.Dispose() }
+        return @{ value = [Convert]::ToBase64String($nonce + $tag + $cipher); protection = 'aes' }
+    }
     # Entwicklung auf macOS/Linux: kein DPAPI verfügbar
-    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($PlainSecret))
-    return @{ value = $b64; protection = 'plain' }
+    return @{ value = [Convert]::ToBase64String($plainBytes); protection = 'plain' }
+}
+
+function Get-SecretKeyBytes {
+    # Beliebig langer Schlüsseltext, auf 256 Bit abgeleitet
+    [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($env:DASHBOARD_SECRET_KEY))
 }
 
 function Unprotect-ClientSecret {
     param([Parameter(Mandatory)][pscustomobject]$Settings)
+    if ($env:M365_CLIENT_SECRET) { return $env:M365_CLIENT_SECRET }
     if (-not $Settings.clientSecretEnc) { return '' }
     switch ($Settings.secretProtection) {
         'dpapi' {
             $sec = $Settings.clientSecretEnc | ConvertTo-SecureString
             return [System.Net.NetworkCredential]::new('', $sec).Password
+        }
+        'aes' {
+            if (-not $env:DASHBOARD_SECRET_KEY) {
+                throw 'Das Client-Secret ist verschlüsselt, aber DASHBOARD_SECRET_KEY ist nicht gesetzt.'
+            }
+            $blob = [Convert]::FromBase64String($Settings.clientSecretEnc)
+            $plain = [byte[]]::new($blob.Length - 28)
+            $aes = [Security.Cryptography.AesGcm]::new((Get-SecretKeyBytes), 16)
+            try {
+                $aes.Decrypt([byte[]]$blob[0..11], [byte[]]$blob[28..($blob.Length - 1)], [byte[]]$blob[12..27], $plain)
+            }
+            catch {
+                throw 'Client-Secret lässt sich nicht entschlüsseln. Wurde DASHBOARD_SECRET_KEY geändert? Dann das Secret in den Einstellungen neu speichern.'
+            }
+            finally { $aes.Dispose() }
+            return [Text.Encoding]::UTF8.GetString($plain)
         }
         'plain' {
             return [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Settings.clientSecretEnc))
@@ -110,4 +166,4 @@ function Unprotect-ClientSecret {
     }
 }
 
-Export-ModuleMember -Function Get-AppSettings, Save-AppSettings, Protect-ClientSecret, Unprotect-ClientSecret, Get-Text, ConvertTo-ThemeColors
+Export-ModuleMember -Function Get-AppSettings, Save-AppSettings, Protect-ClientSecret, Unprotect-ClientSecret, Get-Text, ConvertTo-ThemeColors, Get-EnvOverrides

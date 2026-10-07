@@ -297,8 +297,10 @@ $url = "https://login.microsoftonline.com/$domain/v2.0/.well-known/openid-config
     steps([
         c("https://admin.microsoft.com") + " > Einstellungen > Organisationseinstellungen > Reiter "
         "Dienste > Berichte.",
-        "Die Option «In allen Berichten verborgene Benutzer-, Gruppen- und Websitenamen anzeigen» so "
-        "setzen, dass Klarnamen erscheinen, und speichern.",
+        "Den Haken bei «Benutzer-, Gruppen- und Websitenamen in allen Berichten verbergen» entfernen "
+        "und speichern. In älteren Fassungen heisst die Option «Verborgene … anzeigen» und muss "
+        "angehakt werden.",
+        "Direktlink: " + c("https://admin.microsoft.com/#/Settings/Services/:/Settings/L1/Reports"),
     ]),
     note("Die Änderung wirkt erst auf neu erzeugte Reports. Microsoft aktualisiert sie mit rund 24 bis "
          "48 Stunden Verzögerung, Klarnamen erscheinen also meist ab dem Folgetag."),
@@ -313,9 +315,58 @@ $url = "https://login.microsoftonline.com/$domain/v2.0/.well-known/openid-config
     note("Vorher im Demo-Modus getestet? Für einen sauberen Start ohne Demodaten den Server stoppen ("
          + c("pwsh ./stop.ps1") + "), die Datei " + c("data/usage.db") + " löschen und neu starten."),
 
-    h1("6  Fehlerbehebung"),
+    h1("6  Betrieb in Docker (z. B. Synology)"),
+    p("Statt auf einem Windows-Server kann das Dashboard als Container laufen, etwa im Synology "
+      "Container Manager (DSM 7.2 oder neuer). Das Image " + c("ghcr.io/aussiech/m365-usage-dashboard") +
+      " gibt es für amd64 und arm64. Die App-Registrierung erfolgt wie in Kapitel 5 im Portal, "
+      + c("setup.ps1") + " wird dafür nicht gebraucht."),
+    h2("6.1  Einrichtung auf der Synology"),
+    steps([
+        "In der File Station einen Ordner anlegen, z. B. " + c("docker/m365-dashboard") + ".",
+        "Per SSH mit " + c("id &lt;benutzer&gt;") + " die Benutzer- und Gruppen-ID des Besitzers "
+        "ermitteln (meist 1026 und 100).",
+        "Container Manager > Projekt > Erstellen. Als Pfad den Ordner wählen, als Quelle "
+        "«docker-compose.yml erstellen» und den Inhalt der Datei " + c("docker-compose.yml") +
+        " aus dem Repository einfügen.",
+        "Darin " + c("DASHBOARD_PASSWORD") + ", " + c("DASHBOARD_SECRET_KEY") + ", " + c("PUID") +
+        " und " + c("PGID") + " anpassen. Mit den Beispielwerten startet der Container nicht.",
+        "Projekt erstellen und starten. Danach " + c("http://&lt;NAS&gt;:8080") + " öffnen, mit "
+        + c("admin") + " und dem Passwort anmelden und die Werte wie in Abschnitt 5.5 eintragen.",
+    ]),
+    h2("6.2  Umgebungsvariablen"),
+    table([
+        ["Variable", "Bedeutung"],
+        [c("DASHBOARD_PASSWORD"), "Pflicht. Passwort für die Anmeldung am Dashboard."],
+        [c("DASHBOARD_USER"), "Benutzername für die Anmeldung, Standard admin."],
+        [c("DASHBOARD_SECRET_KEY"), "Langer Zufallstext. Verschlüsselt das Client-Secret in "
+         + c("settings.json") + ". Nach dem ersten Speichern nicht mehr ändern, sonst das Secret "
+         "neu eintragen."],
+        [c("PUID") + ", " + c("PGID"), "Besitzer des Datenordners. Der Server läuft unter dieser ID, "
+         "nicht als root."],
+        [c("TZ"), "Zeitzone für die Wochenerfassung, Standard Europe/Zurich."],
+        [c("M365_TENANT_ID") + ", " + c("M365_CLIENT_ID") + ", " + c("M365_CLIENT_SECRET"),
+         "Optional. Geben die Werte fest vor, die Felder in den Einstellungen sind dann gesperrt."],
+    ], [0.38 * W, 0.62 * W]),
+    note(b("Sicherheit:") + " Die Anmeldung läuft über HTTP Basic Auth. Im eigenen LAN ist das "
+         "vertretbar. Soll das Dashboard über das Internet oder ein Gastnetz erreichbar sein, unbedingt "
+         "HTTPS davorschalten, z. B. mit dem Reverse-Proxy der Synology (Systemsteuerung > "
+         "Anmeldeportal > Erweitert > Reverse-Proxy) und einem Let's-Encrypt-Zertifikat."),
+    note(b("Update:") + " Container Manager > Image > m365-usage-dashboard > Aktualisieren, oder im "
+         "Projekt «Erstellen» erneut ausführen. Die Daten im Ordner " + c("data") + " bleiben erhalten."),
+
+    h1("7  Fehlerbehebung"),
     table([
         ["Symptom", "Ursache und Lösung"],
+        ["setup.ps1: «InteractiveBrowserCredential authentication failed»",
+         "Die Windows-Anmeldung (WAM) scheitert, typisch in einer Admin-PowerShell unter einem anderen "
+         "Konto. setup.ps1 wechselt dann auf Gerätecode. Ältere Fassung: " + c("pwsh ./setup.ps1 -DeviceCode") + "."],
+        ["Gerätecode: «Authentication timed out after 120 seconds»",
+         "Die Graph-PowerShell wartet nur 2 Minuten. Die Seite microsoft.com/device vorher öffnen und "
+         "den Code sofort eingeben. Erscheinen zwei Codes, gilt der untere. Klappt es nicht, Einrichtung "
+         "von Hand (Kapitel 5)."],
+        ["Sicherheitswarnung «Nur Skripte ausführen, denen Sie vertrauen»",
+         "Dateien stammen aus einem ZIP aus dem Internet. Im Ordner einmal "
+         + c("Get-ChildItem -Recurse | Unblock-File") + " ausführen."],
         ["setup.ps1 startet nicht: «… is not digitally signed» oder «running scripts is disabled»",
          "Ausführungsrichtlinie von Windows. Einmalig " + c("Unblock-File ./setup.ps1") + " ausführen "
          "oder das Script mit " + c("pwsh -ExecutionPolicy Bypass -File ./setup.ps1") + " starten."],
@@ -337,6 +388,17 @@ $url = "https://login.microsoftonline.com/$domain/v2.0/.well-known/openid-config
         ["Erfassung: Fehler 403 (Forbidden)",
          "Berechtigung fehlt oder wurde als «Delegiert» statt «Anwendung» angelegt. "
          + c("02-get-ids.ps1 -Fix") + " ausführen."],
+        ["Erfassung: «S2SUnauthorized» oder «Invalid permission»",
+         "Administratorzustimmung fehlt. Unter API-Berechtigungen steht dann «Für … nicht erteilt». "
+         "«Administratorzustimmung erteilen» klicken (Rolle Global Administrator, ggf. per PIM "
+         "aktivieren), danach den Server neu starten."],
+        ["Docker: Browser fragt immer wieder nach dem Passwort",
+         "Benutzername oder Passwort stimmen nicht mit " + c("DASHBOARD_USER") + " und "
+         + c("DASHBOARD_PASSWORD") + " überein."],
+        ["Docker: Container startet nicht, Log nennt DASHBOARD_PASSWORD",
+         "Passwort fehlt oder steht noch auf dem Beispielwert. In der Compose-Datei setzen."],
+        ["Docker: «Permission denied» auf /data",
+         c("PUID") + " und " + c("PGID") + " passen nicht zum Besitzer des Ordners."],
         ["Rote Warnung «Benutzernamen sind pseudonymisiert»",
          "Berichtseinstellung noch aktiv (Abschnitt 5.4). Nach dem Umstellen bis zum Folgetag warten "
          "und neu erfassen."],
