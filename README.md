@@ -39,7 +39,35 @@ SQLite-Datenbank historisiert und als Dashboard darstellt:
 - Module: `Install-Module Pode, PSSQLite -Scope CurrentUser`
   (unter macOS/Linux wird statt PSSQLite automatisch das System-`sqlite3` benutzt)
 
-## App-Registrierung im Kunden-Tenant (einmalig)
+## Einrichtung (einmalig)
+
+Am einfachsten zuerst den Server starten und dann das Setup ausführen,
+angemeldet als **Global Administrator** des Kunden-Tenants:
+
+```powershell
+pwsh ./start.ps1
+pwsh ./setup.ps1
+```
+
+`setup.ps1` erledigt alles in einem Lauf:
+
+1. installiert fehlende Module (Microsoft Graph, Pode, PSSQLite)
+2. legt die App-Registrierung an (oder verwendet die vorhandene), setzt die vier
+   Graph-Berechtigungen samt Administratorzustimmung und erstellt ein
+   Client-Secret (24 Monate)
+3. schaltet die Pseudonymisierung der Berichte ab (`-KeepConcealedNames` lässt sie)
+4. trägt Tenant-ID, Client-ID und Secret direkt im Dashboard ein. Läuft der
+   Server, gehen die Werte über seine API, damit er das Secret unter seinem eigenen
+   Konto verschlüsselt (passt also auch, wenn er als Dienst unter SYSTEM läuft)
+5. testet die Verbindung und startet die erste Erfassung. Solange neue
+   Berechtigungen noch nicht aktiv sind, versucht es das bis zu 10 Minuten erneut
+
+Das Script kann gefahrlos erneut laufen, etwa wenn das Secret abläuft: Es ergänzt
+fehlende Berechtigungen und erstellt ein neues Secret.
+Im Ordner `setup/` liegen zusätzlich die Einzelschritte und die PDF-Anleitung;
+`02-get-ids.ps1` prüft eine bestehende Registrierung (Berechtigungen, Secret-Ablauf).
+
+### Alternative: von Hand im Portal
 
 1. [Entra Admin Center](https://entra.microsoft.com) → **App-Registrierungen** →
    **Neue Registrierung** (Name z. B. „Speicher-Dashboard", nur dieser Tenant).
@@ -67,8 +95,9 @@ pwsh ./server.ps1
 ```
 
 Dashboard: <http://localhost:8080> (Port in `settings.json` änderbar).
-Beim ersten Start ⚙︎ **Einstellungen** öffnen, die drei Werte eintragen,
-**Verbindung testen**, speichern, dann **Jetzt erfassen**.
+Nach `setup.ps1` ist alles eingetragen. Wer die App von Hand registriert hat,
+öffnet ⚙︎ **Einstellungen**, trägt die drei Werte ein, klickt **Verbindung testen**,
+speichert und dann **Jetzt erfassen**.
 
 Der **Demo-Modus** (Checkbox in den Einstellungen) erzeugt Beispieldaten mit
 13 Wochen Historie — praktisch für Vorführungen ohne Tenant-Zugriff.
@@ -173,8 +202,25 @@ Screenshots (demo mode) are shown [above](#screenshots-demo-modus).
 
 ## App registration in the customer tenant (one-time)
 
-The `setup/` folder contains a step-by-step guide (PDF, German) and PowerShell
-scripts that automate the whole process:
+Easiest way: start the server, then run the setup as a **Global Administrator**
+of the customer tenant:
+
+```powershell
+pwsh ./start.ps1
+pwsh ./setup.ps1
+```
+
+`setup.ps1` does everything in one go: installs missing modules, creates (or
+reuses) the app registration with all four Graph permissions incl. admin consent
+and a client secret (24 months), disables report pseudonymization
+(`-KeepConcealedNames` skips this), hands tenant ID, client ID and secret to the
+running dashboard via its API (so the server encrypts the secret under its own
+account, which also works for a service running as SYSTEM), tests the connection
+and runs the first collection, retrying for up to 10 minutes while new
+permissions propagate. It is safe to re-run, e.g. when the secret expires.
+
+The `setup/` folder additionally contains a step-by-step guide (PDF, German) and
+the individual steps as separate scripts:
 
 - `01-register-app.ps1` — creates the app registration, service principal,
   all Graph permissions incl. admin consent and a client secret, then prints
