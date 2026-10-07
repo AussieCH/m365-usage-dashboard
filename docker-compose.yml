@@ -5,7 +5,8 @@
 #   DASHBOARD_PASSWORD    Passwort für die Anmeldung am Dashboard
 #   DASHBOARD_SECRET_KEY  beliebiger langer Zufallstext, verschlüsselt das Client-Secret.
 #                         Nicht mehr ändern, sonst muss das Secret neu eingetragen werden.
-#   PUID / PGID           Besitzer des Datenordners (Synology per SSH: id <benutzer>)
+#   PUID / PGID           Benutzer-ID für den Server. Der Container übergibt den Datenordner
+#                         selbst an diese ID, die Werte können so bleiben.
 #
 # Tenant-ID, Client-ID und Secret trägt man danach in der Oberfläche ein.
 # Alternativ hier per M365_TENANT_ID, M365_CLIENT_ID, M365_CLIENT_SECRET vorgeben.

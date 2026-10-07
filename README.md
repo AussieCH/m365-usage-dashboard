@@ -122,7 +122,7 @@ werden (DPAPI ist benutzergebunden).
 ### Docker (z. B. Synology NAS)
 
 Fertiges Image für amd64 und arm64: `ghcr.io/aussiech/m365-usage-dashboard`.
-[`docker-compose.yml`](docker-compose.yml) anpassen (Passwort, Schlüssel, PUID/PGID)
+[`docker-compose.yml`](docker-compose.yml) anpassen (Passwort und Schlüssel)
 und starten, auf der Synology über Container Manager > Projekt > Erstellen:
 
 ```
@@ -287,7 +287,7 @@ To run permanently on Windows, register a scheduled task at system startup
 ### Docker (e.g. Synology NAS)
 
 Prebuilt image for amd64 and arm64: `ghcr.io/aussiech/m365-usage-dashboard`.
-Adjust [`docker-compose.yml`](docker-compose.yml) (password, key, PUID/PGID)
+Adjust [`docker-compose.yml`](docker-compose.yml) (password and key)
 and run `docker compose up -d` (Synology: Container Manager > Project > Create).
 In the container the server listens on the network and therefore always requires
 a login (`DASHBOARD_PASSWORD`). The client secret is stored AES-GCM encrypted with

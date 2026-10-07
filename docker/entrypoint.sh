@@ -1,8 +1,7 @@
 #!/bin/sh
 # Startet das Dashboard. Läuft der Container als root, wird /data dem
 # Benutzer PUID:PGID übergeben und der Server ohne root-Rechte gestartet.
-# Auf einer Synology passend zum Besitzer des freigegebenen Ordners setzen
-# (id <benutzer> per SSH, meist 1026:100).
+# Jeder Wert funktioniert, auf einer Synology ohne SSH einfach den Standard lassen.
 set -e
 
 mkdir -p "$DASHBOARD_DATA_DIR"

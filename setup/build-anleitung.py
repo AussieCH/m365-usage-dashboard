@@ -323,13 +323,11 @@ $url = "https://login.microsoftonline.com/$domain/v2.0/.well-known/openid-config
     h2("6.1  Einrichtung auf der Synology"),
     steps([
         "In der File Station einen Ordner anlegen, z. B. " + c("docker/m365-dashboard") + ".",
-        "Per SSH mit " + c("id &lt;benutzer&gt;") + " die Benutzer- und Gruppen-ID des Besitzers "
-        "ermitteln (meist 1026 und 100).",
         "Container Manager > Projekt > Erstellen. Als Pfad den Ordner wählen, als Quelle "
         "«docker-compose.yml erstellen» und den Inhalt der Datei " + c("docker-compose.yml") +
         " aus dem Repository einfügen.",
-        "Darin " + c("DASHBOARD_PASSWORD") + ", " + c("DASHBOARD_SECRET_KEY") + ", " + c("PUID") +
-        " und " + c("PGID") + " anpassen. Mit den Beispielwerten startet der Container nicht.",
+        "Darin " + c("DASHBOARD_PASSWORD") + " und " + c("DASHBOARD_SECRET_KEY") + " durch eigene, "
+        "lange Zufallstexte ersetzen. Mit den Beispielwerten startet der Container nicht.",
         "Projekt erstellen und starten. Danach " + c("http://&lt;NAS&gt;:8080") + " öffnen, mit "
         + c("admin") + " und dem Passwort anmelden und die Werte wie in Abschnitt 5.5 eintragen.",
     ]),
@@ -341,8 +339,9 @@ $url = "https://login.microsoftonline.com/$domain/v2.0/.well-known/openid-config
         [c("DASHBOARD_SECRET_KEY"), "Langer Zufallstext. Verschlüsselt das Client-Secret in "
          + c("settings.json") + ". Nach dem ersten Speichern nicht mehr ändern, sonst das Secret "
          "neu eintragen."],
-        [c("PUID") + ", " + c("PGID"), "Besitzer des Datenordners. Der Server läuft unter dieser ID, "
-         "nicht als root."],
+        [c("PUID") + ", " + c("PGID"), "Benutzer-ID, unter der der Server läuft (nicht als root). Der "
+         "Container übergibt den Datenordner beim Start selbst an diese ID, die Standardwerte "
+         "funktionieren also ohne Anpassung."],
         [c("TZ"), "Zeitzone für die Wochenerfassung, Standard Europe/Zurich."],
         [c("M365_TENANT_ID") + ", " + c("M365_CLIENT_ID") + ", " + c("M365_CLIENT_SECRET"),
          "Optional. Geben die Werte fest vor, die Felder in den Einstellungen sind dann gesperrt."],
@@ -397,8 +396,9 @@ $url = "https://login.microsoftonline.com/$domain/v2.0/.well-known/openid-config
          + c("DASHBOARD_PASSWORD") + " überein."],
         ["Docker: Container startet nicht, Log nennt DASHBOARD_PASSWORD",
          "Passwort fehlt oder steht noch auf dem Beispielwert. In der Compose-Datei setzen."],
-        ["Docker: «Permission denied» auf /data",
-         c("PUID") + " und " + c("PGID") + " passen nicht zum Besitzer des Ordners."],
+        ["Docker: Fehler oder Startgrund unklar",
+         "Container Manager > Container > m365-usage-dashboard > Protokoll. Dort steht der Grund im "
+         "Klartext."],
         ["Rote Warnung «Benutzernamen sind pseudonymisiert»",
          "Berichtseinstellung noch aktiv (Abschnitt 5.4). Nach dem Umstellen bis zum Folgetag warten "
          "und neu erfassen."],
