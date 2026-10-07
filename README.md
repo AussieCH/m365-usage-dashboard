@@ -15,6 +15,10 @@ SQLite-Datenbank historisiert und als Dashboard darstellt:
   (Postfach vorhanden, Konto deaktiviert, keine Lizenz) und separat ausgewiesen
 - **Einstellungen im UI:** Tenant-ID, Client-ID, Client-Secret (verschlüsselt
   gespeichert), Demo-Modus, Sprache (Deutsch/Englisch)
+- **Darstellung:** Design Dunkel (Standard) oder Hell sowie eigene Farben für Akzent,
+  Mailboxen, OneDrive, SharePoint, Seitenhintergrund und Karten, getrennt je Design.
+  Live-Vorschau im Dialog, «Standardfarben» setzt das gewählte Design zurück.
+  Praktisch, um das Dashboard optisch ins Intranet einzupassen
 - **SharePoint-Reiter:** alle Websites mit Speicherbelegung, Typ (Team/Kommunikation),
   Besitzer, Dateizahl, aktiven Dateien, Seitenaufrufen und letzter Aktivität;
   Inaktiv-Markierung (> 90 Tage) als Archivierungs-Kandidaten, eigener Zeitverlauf,

@@ -1,10 +1,21 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>M365 Speicher-Dashboard</title>
   <link rel="stylesheet" href="style.css">
+  <style id="customColors"></style>
+  <script>
+    // Zuletzt gespeichertes Design sofort setzen, damit beim Laden nichts flackert
+    try {
+      const a = JSON.parse(localStorage.getItem('m365-appearance'));
+      if (a) {
+        document.documentElement.dataset.theme = a.theme;
+        document.getElementById('customColors').textContent = a.css;
+      }
+    } catch { /* kein Speicher verfügbar: Server-Einstellung folgt mit den Daten */ }
+  </script>
 </head>
 <body>
   <div class="wrap">
@@ -140,6 +151,19 @@
         <option value="de">Deutsch</option>
         <option value="en">English</option>
       </select>
+
+      <h3 data-i18n="secAppearance">Darstellung</h3>
+      <label for="inTheme" data-i18n="lblTheme">Design</label>
+      <select id="inTheme">
+        <option value="dark" data-i18n="themeDark">Dunkel</option>
+        <option value="light" data-i18n="themeLight">Hell</option>
+      </select>
+      <p class="hint" data-i18n="colorsHint">Eigene Farben gelten für das gewählte Design. Die Vorschau ist sofort sichtbar, übernommen wird mit «Speichern».</p>
+      <div class="colors" id="colorPickers"></div>
+      <div class="row tight">
+        <button type="button" id="btnResetColors" data-i18n="btnResetColors">Standardfarben</button>
+      </div>
+
       <div class="check">
         <input type="checkbox" id="inDemo">
         <label for="inDemo" style="margin:0" data-i18n="lblDemo">Demo-Modus (Beispieldaten statt Tenant-Abruf)</label>

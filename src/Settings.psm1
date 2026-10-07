@@ -39,6 +39,8 @@ function Get-AppSettings {
         language         = 'de'    # 'de' | 'en'
         port             = 8080
         scheduleCron     = '0 6 * * 1'  # montags 06:00
+        theme            = 'dark'  # 'dark' | 'light'
+        colors           = $null   # eigene Farben je Design, siehe ConvertTo-ThemeColors
     }
     if (Test-Path $script:SettingsPath) {
         $saved = Get-Content $script:SettingsPath -Raw | ConvertFrom-Json
@@ -46,12 +48,33 @@ function Get-AppSettings {
             if ($defaults.Contains($p.Name)) { $defaults[$p.Name] = $p.Value }
         }
     }
+    if ($defaults.theme -notin 'dark', 'light') { $defaults.theme = 'dark' }
+    $defaults.colors = ConvertTo-ThemeColors -InputObject $defaults.colors
     [pscustomobject]$defaults
+}
+
+# Erlaubte Farbschlüssel (Frontend bildet sie auf CSS-Variablen ab)
+$script:ColorKeys = 'accent', 'mailbox', 'onedrive', 'sharepoint', 'page', 'surface'
+
+function ConvertTo-ThemeColors {
+    <# Bereinigt eigene Farben: nur bekannte Schlüssel, nur #rrggbb. Fehlende Werte = Standardfarbe. #>
+    param($InputObject)
+    $out = [ordered]@{ dark = [ordered]@{}; light = [ordered]@{} }
+    if ($null -eq $InputObject) { return $out }
+    foreach ($theme in 'dark', 'light') {
+        $src = $InputObject.$theme
+        if ($null -eq $src) { continue }
+        foreach ($key in $script:ColorKeys) {
+            $v = [string]$src.$key
+            if ($v -match '^#[0-9a-fA-F]{6}$') { $out[$theme][$key] = $v.ToLower() }
+        }
+    }
+    $out
 }
 
 function Save-AppSettings {
     param([Parameter(Mandatory)][pscustomobject]$Settings)
-    $Settings | ConvertTo-Json | Set-Content $script:SettingsPath -Encoding utf8
+    $Settings | ConvertTo-Json -Depth 5 | Set-Content $script:SettingsPath -Encoding utf8
     if ($IsWindows) {
         # Datei nur für den ausführenden Benutzer lesbar machen
         icacls $script:SettingsPath /inheritance:r /grant:r "$($env:USERNAME):(F)" | Out-Null
@@ -87,4 +110,4 @@ function Unprotect-ClientSecret {
     }
 }
 
-Export-ModuleMember -Function Get-AppSettings, Save-AppSettings, Protect-ClientSecret, Unprotect-ClientSecret, Get-Text
+Export-ModuleMember -Function Get-AppSettings, Save-AppSettings, Protect-ClientSecret, Unprotect-ClientSecret, Get-Text, ConvertTo-ThemeColors

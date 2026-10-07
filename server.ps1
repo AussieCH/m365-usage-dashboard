@@ -43,7 +43,9 @@ Start-PodeServer -RootPath $root {
             language     = [string]$s.language
             port         = $s.port
             scheduleCron = $s.scheduleCron
-        }
+            theme        = $s.theme
+            colors       = $s.colors
+        } -Depth 5
     }
 
     Add-PodeRoute -Method Post -Path '/api/settings' -ScriptBlock {
@@ -54,6 +56,8 @@ Start-PodeServer -RootPath $root {
             if ($null -ne $in.clientId) { $s.clientId = [string]$in.clientId }
             if ($null -ne $in.demoMode) { $s.demoMode = [bool]$in.demoMode }
             if ($in.language -in 'de', 'en') { $s.language = [string]$in.language }
+            if ($in.theme -in 'dark', 'light') { $s.theme = [string]$in.theme }
+            if ($null -ne $in.colors) { $s.colors = ConvertTo-ThemeColors -InputObject $in.colors }
             if ($in.clientSecret) {
                 $prot = Protect-ClientSecret -PlainSecret ([string]$in.clientSecret)
                 $s.clientSecretEnc  = $prot.value

@@ -82,6 +82,8 @@ function Get-DashboardData {
             snapshotDate   = (Get-LatestSnapshotDate)
             concealed      = ((Get-MetaValue -Key 'concealed') -eq 'true')
             language       = [string]$settings.language
+            theme          = [string]$settings.theme
+            colors         = $settings.colors
             licenseWarning = [string](Get-MetaValue -Key 'licenseWarning')
             siteWarning    = [string](Get-MetaValue -Key 'siteWarning')
         }

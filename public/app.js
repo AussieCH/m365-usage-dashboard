@@ -63,6 +63,18 @@ const I18N = {
     lblSecret: 'Client-Secret',
     lblLanguage: 'Sprache / Language',
     lblDemo: 'Demo-Modus (Beispieldaten statt Tenant-Abruf)',
+    secAppearance: 'Darstellung',
+    lblTheme: 'Design',
+    themeDark: 'Dunkel', themeLight: 'Hell',
+    colorsHint: 'Eigene Farben gelten für das gewählte Design. Die Vorschau ist sofort sichtbar, übernommen wird mit «Speichern».',
+    btnResetColors: 'Standardfarben',
+    colorDefault: 'Standard',
+    color_accent: 'Akzent (Schaltflächen, Reiter)',
+    color_mailbox: 'Mailboxen',
+    color_onedrive: 'OneDrive',
+    color_sharepoint: 'SharePoint',
+    color_page: 'Seitenhintergrund',
+    color_surface: 'Karten und Dialoge',
     secretSetPlaceholder: '••••••••  (gespeichert — leer lassen zum Beibehalten)',
     btnTest: 'Verbindung testen', btnClose: 'Schliessen', btnSave: 'Speichern',
     msgTesting: 'Teste Verbindung …',
@@ -143,6 +155,18 @@ const I18N = {
     lblSecret: 'Client secret',
     lblLanguage: 'Language / Sprache',
     lblDemo: 'Demo mode (sample data instead of tenant access)',
+    secAppearance: 'Appearance',
+    lblTheme: 'Theme',
+    themeDark: 'Dark', themeLight: 'Light',
+    colorsHint: 'Custom colors apply to the selected theme. The preview is instant, click «Save» to keep them.',
+    btnResetColors: 'Default colors',
+    colorDefault: 'default',
+    color_accent: 'Accent (buttons, tabs)',
+    color_mailbox: 'Mailboxes',
+    color_onedrive: 'OneDrive',
+    color_sharepoint: 'SharePoint',
+    color_page: 'Page background',
+    color_surface: 'Cards and dialogs',
     secretSetPlaceholder: '••••••••  (saved — leave empty to keep)',
     btnTest: 'Test connection', btnClose: 'Close', btnSave: 'Save',
     msgTesting: 'Testing connection …',
@@ -204,6 +228,71 @@ let state = {
   siteViewDirty: true, // Sites-Tab bei nächster Aktivierung neu rendern
 };
 
+// ---------- Darstellung (Design + eigene Farben) ----------
+// Farbschlüssel aus settings.json → CSS-Variablen in style.css
+const COLOR_VARS = {
+  accent: '--accent',
+  mailbox: '--series-mailbox',
+  onedrive: '--series-onedrive',
+  sharepoint: '--series-sharepoint',
+  page: '--page',
+  surface: '--surface-1',
+};
+const cloneAppearance = (a) => JSON.parse(JSON.stringify(a));
+let appearance = { theme: 'dark', colors: { dark: {}, light: {} } }; // gespeicherter Stand
+let draft = null;                                                    // Vorschau im Dialog
+
+function normalizeAppearance(theme, colors) {
+  return {
+    theme: theme === 'light' ? 'light' : 'dark',
+    colors: { dark: { ...(colors?.dark || {}) }, light: { ...(colors?.light || {}) } },
+  };
+}
+
+// Design setzen und eigene Farben als Regeln je Design einspielen (überschreiben style.css)
+function applyAppearance(a, rerender = true) {
+  const css = ['dark', 'light'].map((th) => {
+    const decl = Object.entries(a.colors[th])
+      .filter(([k]) => COLOR_VARS[k])
+      .map(([k, v]) => `${COLOR_VARS[k]}: ${v};`).join(' ');
+    return decl ? `:root[data-theme="${th}"] { ${decl} }` : '';
+  }).filter(Boolean).join('\n');
+  document.documentElement.dataset.theme = a.theme;
+  $('#customColors').textContent = css;
+  // Nur den gespeicherten Stand merken, nicht die Vorschau
+  if (a === appearance) {
+    try { localStorage.setItem('m365-appearance', JSON.stringify({ theme: a.theme, css })); } catch { /* egal */ }
+  }
+  if (rerender && state.status) render();  // Charts lesen die Farben beim Zeichnen
+}
+
+// Standardfarben eines Designs aus style.css lesen (eigene Farben kurz ausgeschaltet)
+function defaultColors(theme) {
+  const root = document.documentElement;
+  const sheet = $('#customColors').sheet;
+  const prev = root.dataset.theme;
+  sheet.disabled = true;
+  root.dataset.theme = theme;
+  const css = getComputedStyle(root);
+  const out = {};
+  for (const [k, v] of Object.entries(COLOR_VARS)) out[k] = css.getPropertyValue(v).trim().toLowerCase();
+  sheet.disabled = false;
+  root.dataset.theme = prev;
+  return out;
+}
+
+function renderColorPickers() {
+  const th = draft.theme;
+  const defs = defaultColors(th);
+  const custom = draft.colors[th];
+  $('#colorPickers').innerHTML = Object.keys(COLOR_VARS).map((k) => {
+    const v = custom[k] || defs[k];
+    return `<label for="col_${k}">${t('color_' + k)}</label>
+      <input type="color" id="col_${k}" data-key="${k}" value="${v}">
+      <code id="hex_${k}">${v}${custom[k] ? '' : ' · ' + t('colorDefault')}</code>`;
+  }).join('');
+}
+
 // ---------- Formatierung ----------
 const fmtBytes = (b) => {
   if (b == null || isNaN(b)) return '–';
@@ -238,6 +327,10 @@ async function loadData() {
   if ((lang === 'de' || lang === 'en') && lang !== LANG) {
     LANG = lang;
     applyStaticTexts();
+  }
+  if (!draft) {  // offene Vorschau im Dialog nicht überschreiben
+    appearance = normalizeAppearance(data.status?.theme, data.status?.colors);
+    applyAppearance(appearance, false);
   }
 
   state.history = data.history || [];
@@ -644,6 +737,10 @@ async function openSettings() {
   $('#inSecret').placeholder = s.secretSet ? t('secretSetPlaceholder') : '';
   $('#inDemo').checked = !!s.demoMode;
   $('#inLang').value = s.language === 'en' ? 'en' : 'de';
+  appearance = normalizeAppearance(s.theme, s.colors);
+  draft = cloneAppearance(appearance);
+  $('#inTheme').value = draft.theme;
+  renderColorPickers();
   setMsg('');
   $('#settingsDialog').showModal();
 }
@@ -660,6 +757,8 @@ async function saveSettings() {
     clientId: $('#inClient').value.trim(),
     demoMode: $('#inDemo').checked,
     language: $('#inLang').value,
+    theme: draft.theme,
+    colors: draft.colors,
   };
   const secret = $('#inSecret').value;
   if (secret) body.clientSecret = secret;
@@ -668,11 +767,13 @@ async function saveSettings() {
   });
   const r = await resp.json();
   if (!resp.ok) { setMsg(r.error || t('msgSaveFailed'), true); return false; }
+  appearance = cloneAppearance(draft);
   // Sprachwechsel sofort anwenden
   if (body.language !== LANG) {
     LANG = body.language;
     applyStaticTexts();
     deriveSiteLabels();
+    if (draft) renderColorPickers();
   }
   return true;
 }
@@ -711,6 +812,30 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'linkSettings') { e.preventDefault(); openSettings(); }
 });
 $('#btnClose').addEventListener('click', () => $('#settingsDialog').close());
+// Schliessen ohne Speichern (Knopf oder Esc) verwirft die Vorschau
+$('#settingsDialog').addEventListener('close', () => {
+  draft = null;
+  applyAppearance(appearance);
+});
+$('#inTheme').addEventListener('change', () => {
+  if (!draft) return;
+  draft.theme = $('#inTheme').value;
+  applyAppearance(draft);
+  renderColorPickers();
+});
+$('#colorPickers').addEventListener('input', (e) => {
+  const key = e.target.dataset.key;
+  if (!key || !draft) return;
+  draft.colors[draft.theme][key] = e.target.value.toLowerCase();
+  $('#hex_' + key).textContent = e.target.value.toLowerCase();
+  applyAppearance(draft);
+});
+$('#btnResetColors').addEventListener('click', () => {
+  if (!draft) return;
+  draft.colors[draft.theme] = {};
+  applyAppearance(draft);
+  renderColorPickers();
+});
 $('#btnTest').addEventListener('click', testConnection);
 $('#settingsForm').addEventListener('submit', async (e) => {
   e.preventDefault();
