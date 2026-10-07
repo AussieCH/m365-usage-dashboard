@@ -64,7 +64,8 @@ pwsh ./setup.ps1
 
 Das Script kann gefahrlos erneut laufen, etwa wenn das Secret abläuft: Es ergänzt
 fehlende Berechtigungen und erstellt ein neues Secret.
-Im Ordner `setup/` liegen zusätzlich die Einzelschritte und die PDF-Anleitung;
+Im Ordner `setup/` liegen zusätzlich die Einzelschritte und die PDF-Anleitung
+(neu erzeugen mit `python3 setup/build-anleitung.py`, braucht `reportlab`);
 `02-get-ids.ps1` prüft eine bestehende Registrierung (Berechtigungen, Secret-Ablauf).
 
 ### Alternative: von Hand im Portal
