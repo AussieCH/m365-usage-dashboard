@@ -24,12 +24,25 @@
 .PARAMETER KeepConcealedNames
     Berichtseinstellung nicht anfassen (Namen bleiben pseudonymisiert).
 
+.PARAMETER DeviceCode
+    Anmeldung direkt per Gerätecode statt Browserfenster. Schlägt die
+    Browser-Anmeldung fehl, wechselt das Script ohnehin dorthin.
+
+.PARAMETER TenantId
+    Tenant fest vorgeben (Tenant-ID oder Domain), etwa wenn das Konto in
+    mehreren Tenants ist.
+
 .EXAMPLE
     pwsh ./setup.ps1
+
+.EXAMPLE
+    pwsh ./setup.ps1 -DeviceCode -TenantId kunde.onmicrosoft.com
 #>
 param(
     [string] $AppName = 'Speicher-Dashboard',
-    [switch] $KeepConcealedNames
+    [switch] $KeepConcealedNames,
+    [switch] $DeviceCode,
+    [string] $TenantId
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,7 +94,26 @@ foreach ($m in $modules) {
 # ===========================================================================
 Write-Step 'Anmeldung bei Microsoft 365 (Konto mit Rolle Global Administrator)'
 Import-Module Microsoft.Graph.Applications, Microsoft.Graph.Reports
-Connect-MgGraph -NoWelcome -Scopes 'Application.ReadWrite.All', 'AppRoleAssignment.ReadWrite.All', 'ReportSettings.ReadWrite.All'
+$connect = @{
+    NoWelcome = $true
+    Scopes    = 'Application.ReadWrite.All', 'AppRoleAssignment.ReadWrite.All', 'ReportSettings.ReadWrite.All'
+}
+if ($TenantId) { $connect.TenantId = $TenantId }
+if ($DeviceCode) {
+    Connect-MgGraph @connect -UseDeviceCode
+}
+else {
+    try {
+        Connect-MgGraph @connect
+    }
+    catch {
+        # Die Browser-Anmeldung über WAM scheitert unter Windows oft, etwa in einer
+        # Admin-PowerShell unter einem anderen Konto oder per Remotedesktop.
+        Write-Info "Browser-Anmeldung fehlgeschlagen: $($_.Exception.Message)"
+        Write-Info 'Weiter mit Gerätecode: Code unter https://microsoft.com/devicelogin eingeben.'
+        Connect-MgGraph @connect -UseDeviceCode
+    }
+}
 $ctx = Get-MgContext
 $tenantId = $ctx.TenantId
 Write-Ok "Angemeldet als $($ctx.Account)"

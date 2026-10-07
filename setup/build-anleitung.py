@@ -227,6 +227,12 @@ story = [
         [c("pwsh ./setup.ps1 -AppName 'Name'"), "Anderer Name für die App-Registrierung."],
         [c("pwsh ./setup.ps1 -KeepConcealedNames"),
          "Berichtseinstellung nicht ändern. Das Dashboard zeigt dann nur Pseudonyme."],
+        [c("pwsh ./setup.ps1 -DeviceCode"),
+         "Anmeldung per Gerätecode statt Browserfenster. Hilft, wenn die Anmeldung mit "
+         "«InteractiveBrowserCredential authentication failed» scheitert (Admin-PowerShell "
+         "unter anderem Konto, Remotedesktop). Das Script wechselt bei diesem Fehler auch selbst dorthin."],
+        [c("pwsh ./setup.ps1 -TenantId kunde.onmicrosoft.com"),
+         "Tenant fest vorgeben, wenn das Konto in mehreren Tenants ist."],
     ], [0.45 * W, 0.55 * W]),
     note(b("Secret erneuern:") + " Das Secret läuft nach 24 Monaten ab. Einfach " + c("setup.ps1") +
          " erneut ausführen. Das Script verwendet die vorhandene App, erstellt ein neues Secret und trägt "
