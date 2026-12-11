@@ -52,6 +52,19 @@ function Get-GraphToken {
     $resp.access_token
 }
 
+function Invoke-GraphRetry {
+    <# Führt einen Graph-Aufruf aus und wiederholt ihn bei 429 und 5xx (Graph liefert gelegentlich 502). #>
+    param([Parameter(Mandatory)][scriptblock]$Call, [int]$Attempts = 4)
+    for ($i = 1; ; $i++) {
+        try { return & $Call }
+        catch {
+            $code = [int]$_.Exception.Response.StatusCode
+            if ($i -ge $Attempts -or -not ($code -eq 429 -or $code -ge 500)) { throw }
+            Start-Sleep -Seconds (5 * $i)
+        }
+    }
+}
+
 function Get-GraphReportCsv {
     param(
         [Parameter(Mandatory)][string]$Token,
@@ -59,7 +72,7 @@ function Get-GraphReportCsv {
     )
     $uri = "https://graph.microsoft.com/v1.0/reports/$ReportName(period='D7')"
     # Graph antwortet mit 302 auf eine CSV-Download-URL; Invoke-WebRequest folgt automatisch.
-    $resp = Invoke-WebRequest -Uri $uri -Headers @{ Authorization = "Bearer $Token" } -ErrorAction Stop
+    $resp = Invoke-GraphRetry { Invoke-WebRequest -Uri $uri -Headers @{ Authorization = "Bearer $Token" } -ErrorAction Stop }
     $text = [Text.Encoding]::UTF8.GetString($resp.Content)
     # BOM entfernen, dann CSV parsen
     $text.TrimStart([char]0xFEFF) | ConvertFrom-Csv
@@ -72,7 +85,7 @@ function Get-GraphJsonPaged {
     )
     $items = @()
     while ($Uri) {
-        $r = Invoke-RestMethod -Uri $Uri -Headers @{ Authorization = "Bearer $Token" } -ErrorAction Stop
+        $r = Invoke-GraphRetry { Invoke-RestMethod -Uri $Uri -Headers @{ Authorization = "Bearer $Token" } -ErrorAction Stop }
         $items += $r.value
         $Uri = $r.'@odata.nextLink'
     }
@@ -84,12 +97,16 @@ function Get-UsageSnapshot {
       Ruft Mailbox- und OneDrive-Report ab und liefert pro Benutzer einen
       zusammengeführten Datensatz plus Metadaten (Report-Datum, Pseudonymisierung).
     #>
+    [CmdletBinding(DefaultParameterSetName = 'Secret')]
     param(
-        [Parameter(Mandatory)][string]$TenantId,
-        [Parameter(Mandatory)][string]$ClientId,
-        [Parameter(Mandatory)][string]$ClientSecret
+        [Parameter(Mandatory, ParameterSetName = 'Secret')][string]$TenantId,
+        [Parameter(Mandatory, ParameterSetName = 'Secret')][string]$ClientId,
+        [Parameter(Mandatory, ParameterSetName = 'Secret')][string]$ClientSecret,
+        # Fertiges Token, z. B. von einer Managed Identity (SharePoint-Variante)
+        [Parameter(Mandatory, ParameterSetName = 'Token')][string]$Token
     )
-    $token = Get-GraphToken -TenantId $TenantId -ClientId $ClientId -ClientSecret $ClientSecret
+    $token = if ($PSCmdlet.ParameterSetName -eq 'Token') { $Token }
+             else { Get-GraphToken -TenantId $TenantId -ClientId $ClientId -ClientSecret $ClientSecret }
 
     $mbx = Get-GraphReportCsv -Token $token -ReportName 'getMailboxUsageDetail'
     $od  = Get-GraphReportCsv -Token $token -ReportName 'getOneDriveUsageAccountDetail'
@@ -305,4 +322,4 @@ function Get-DemoSnapshot {
     }
 }
 
-Export-ModuleMember -Function Get-GraphToken, Get-GraphReportCsv, Get-GraphJsonPaged, Get-UsageSnapshot, Get-DemoSnapshot
+Export-ModuleMember -Function Invoke-GraphRetry, Get-GraphToken, Get-GraphReportCsv, Get-GraphJsonPaged, Get-UsageSnapshot, Get-DemoSnapshot

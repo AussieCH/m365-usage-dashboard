@@ -136,6 +136,14 @@ auch per `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` vorgeben.
 Daten liegen im Volume `/data`. Für den Zugriff über das Internet HTTPS
 davorschalten (Synology Reverse-Proxy). Details in Kapitel 6 der PDF-Anleitung.
 
+### SharePoint-Variante (ohne Server, in Arbeit)
+
+Statt eines eigenen Servers erfasst ein Azure-Automation-Runbook die Daten mit einer
+Managed Identity (kein Secret) und legt sie in einer SharePoint-Bibliothek ab.
+Aktualisierung täglich, wöchentlich, zweiwöchentlich oder monatlich. Anleitung,
+Lizenzen und Kosten: [sharepoint/ANLEITUNG.md](sharepoint/ANLEITUNG.md).
+Das Webpart zur Anzeige folgt.
+
 ## Datenhaltung
 
 - `data/usage.db` — SQLite; Tabelle `snapshots` mit einem Datensatz pro Benutzer
