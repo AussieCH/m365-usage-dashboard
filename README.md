@@ -141,7 +141,7 @@ davorschalten (Synology Reverse-Proxy). Details in Kapitel 6 der PDF-Anleitung.
 Statt eines eigenen Servers erfasst ein Azure-Automation-Runbook die Daten mit einer
 Managed Identity (kein Secret) und legt sie in einer SharePoint-Bibliothek ab.
 Aktualisierung täglich, wöchentlich, zweiwöchentlich oder monatlich. Anleitung,
-Lizenzen und Kosten: [sharepoint/ANLEITUNG.md](sharepoint/ANLEITUNG.md).
+Lizenzen und Kosten: [sharepoint/ANLEITUNG.md](sharepoint/ANLEITUNG.md), als PDF [sharepoint/M365-SharePoint-Anleitung.pdf](sharepoint/M365-SharePoint-Anleitung.pdf).
 Das Webpart zur Anzeige folgt.
 
 ## Datenhaltung
