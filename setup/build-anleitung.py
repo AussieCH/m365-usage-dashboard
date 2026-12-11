@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Erzeugt setup/M365-Setup-Anleitung.pdf.
 
-Aufruf:  python3 setup/build-anleitung.py
-Benötigt: pip install reportlab
+Aufruf:  .venv/bin/python setup/build-anleitung.py
+Einmalig: python3 -m venv .venv && .venv/bin/pip install reportlab
 """
 from pathlib import Path
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Erzeugt sharepoint/M365-SharePoint-Anleitung.pdf (Inhalt wie sharepoint/ANLEITUNG.md).
 
-Aufruf:  python3 sharepoint/build-anleitung.py
-Benötigt: pip install reportlab
+Aufruf:  .venv/bin/python sharepoint/build-anleitung.py
+Einmalig: python3 -m venv .venv && .venv/bin/pip install reportlab
 """
 import sys
 from pathlib import Path

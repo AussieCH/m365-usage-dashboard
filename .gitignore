@@ -2,3 +2,4 @@ settings.json
 data/
 dist/
 __pycache__/
+.venv/
