@@ -73,7 +73,7 @@ function Get-DashboardData {
     <# Liefert alle Daten für das Dashboard in einem Rutsch. #>
     $settings = Get-AppSettings
     Initialize-Database   # idempotent, siehe Invoke-UsageCollection
-    $secretSet = [bool]$settings.clientSecretEnc
+    $secretSet = [bool]$settings.clientSecretEnc -or [bool]$env:M365_CLIENT_SECRET
     [pscustomobject]@{
         status = [pscustomobject]@{
             configured     = [bool]($settings.tenantId -and $settings.clientId -and $secretSet) -or $settings.demoMode
